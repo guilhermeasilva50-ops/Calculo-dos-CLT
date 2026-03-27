@@ -1,98 +1,78 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { Checkbox } from 'expo-checkbox';
+import React, { useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function Index() {
+  const [valorHora, setValorHora] = useState(0.0);
+  const [quantHorasTrabalhadas, setQuantHorasTrabalhadas] = useState(0);
+  const [valeTransporte, setValeTransporte] = useState(false);
+  const [deducao, setDeducao] = useState(0.0);
+  let salarioBruto = parseFloat((valorHora * quantHorasTrabalhadas).toFixed(2));
+  let descontoINSS = 0.0;
+  let descontoIRPF = 0.0;
+  const descontoValeTransporte = valeTransporte ? salarioBruto * 0.06 : 0;
 
-export default function HomeScreen() {
+  if (salarioBruto <= 1320.00) {
+    descontoINSS = salarioBruto * 0.075;
+  } else if (salarioBruto <= 2571.29) {
+    descontoINSS = (1320 * 0.075) + ((salarioBruto - 1320) * 0.09);
+  } else if (salarioBruto <= 3856.94) {
+    descontoINSS = (1320 * 0.075) + (1251.29 * 0.09) + ((salarioBruto - 2571.29) * 0.12);
+  } else if (salarioBruto <= 7507.49) {
+    descontoINSS = (1320 * 0.075) + (1251.29 * 0.09) + (1285.65 * 0.12) + ((salarioBruto - 3856.94) * 0.14);
+  } else {
+    descontoINSS = (1320 * 0.075) + (1251.29 * 0.09) + (1285.65 * 0.12) + ((Math.min(salarioBruto, 7507.49) - 3856.94) * 0.14);
+  }
+  let baseIRPF = salarioBruto - descontoINSS;
+  if (baseIRPF <= 2112.00) {
+    descontoIRPF = baseIRPF * 0.0;
+  } else if (baseIRPF <= 2826.65) {
+    descontoIRPF = (baseIRPF * 0.075) - 158.40;
+  } else if (baseIRPF <= 3751.06) {
+    descontoIRPF = (baseIRPF * 0.15) - 370.40;
+  } else if (baseIRPF <= 4664.68) {
+    descontoIRPF = (baseIRPF * 0.225) - 651.73;
+  } else {
+    descontoIRPF = (baseIRPF * 0.275) - 884.96;
+  }
+  descontoIRPF = Math.max(0, descontoIRPF);
+  let salarioLiquido = (salarioBruto - descontoINSS - descontoIRPF - descontoValeTransporte - deducao);
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <View style={styles.mainView}>
+      <Text style={styles.title}>Calculo Trabalhista</Text>
+      <Text>Valor da hora: </Text>
+      <TextInput keyboardType="numeric" style={styles.input} onChangeText={(e) => setValorHora(parseFloat(e) || 0)} />
+      <Text>Quantidade de horas trabalhadas: </Text>
+      <TextInput keyboardType="numeric" style={styles.input} onChangeText={(e) => setQuantHorasTrabalhadas(parseInt(e) || 0)} />
+      <Text>Tem vale transporte: </Text>
+      <Checkbox value={valeTransporte} onValueChange={setValeTransporte} color={valeTransporte ? '#4630EB' : undefined}/>
+      <Text>Outras Deduções: </Text>
+      <TextInput keyboardType="numeric" style={styles.input} onChangeText={(e) => setDeducao(parseFloat(e) || 0)} />
+      <Text>Salário Bruto: R${salarioBruto}</Text>
+      <Text>Desconto INSS: -R${descontoINSS.toFixed(2)}</Text>
+      <Text>Desconto IRPF: -R${descontoIRPF.toFixed(2)}</Text>
+      <Text>Desconto Vale Transporte: -R${descontoValeTransporte.toFixed(2)}</Text>
+      <Text>Outras Deduções: -R${deducao.toFixed(2)}</Text>
+      <Text>Salário Líquido: R${salarioLiquido.toFixed(2)}</Text>
+    </View>
   );
 }
-
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  mainView: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    fontFamily: 'Comic Sans MS'
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  title: {
+    fontFamily: 'Arial',
+    fontSize: 45,
+    fontWeight: "bold"
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  input: {
+    height: 40,
+    margin: 12,
+    borderWidth: 1,
+    padding: 10,
   },
 });
